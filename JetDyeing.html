@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jet Dyeing R&D Platform — HT Disperse Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#0f1117;--bg1:#181c26;--bg2:#1f2535;--bg3:#252d3d;--bg4:#2e3850;
+  --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+  --text1:#e8ecf5;--text2:#9aa3b8;--text3:#5c6680;
+  --magenta:#D6409F;--cyan:#3FA7D6;--teal:#59C3C3;--coral:#E8743B;--gold:#EFC050;--violet:#9B5DE5;
+  --amber:#EF9F27;--red:#E24B4A;--lime:#639922;--blue:#378ADD;--green:#1D9E75;
+  --magenta-bg:rgba(214,64,159,0.18);--cyan-bg:rgba(63,167,214,0.18);
+  --coral-bg:rgba(232,116,59,0.18);--red-bg:rgba(226,75,74,0.18);
+  --amber-bg:rgba(239,159,39,0.18);--lime-bg:rgba(99,153,34,0.18);--blue-bg:rgba(55,138,221,0.18);--green-bg:rgba(29,158,117,0.18);--violet-bg:rgba(155,93,229,0.18);
+  --radius:8px;--radius-lg:12px;
+  --font:-apple-system,'Segoe UI',system-ui,sans-serif;--font-mono:'Cascadia Code','Fira Code',monospace;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);font-size:13px;color:var(--text1);background:var(--bg0);display:flex;flex-direction:column}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+#titlebar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;min-height:46px}
+#titlebar .logo{font-size:14px;font-weight:600;letter-spacing:-.02em}
+#titlebar .logo span{color:var(--magenta)}
+.tb-sep{width:1px;height:18px;background:var(--border);margin:0 4px}
+select.tb-sel{font-size:12px;padding:4px 8px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);cursor:pointer}
+select.tb-sel:hover{border-color:var(--magenta)}
+button.tb-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:5px 11px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);cursor:pointer;transition:all .15s;white-space:nowrap}
+button.tb-btn:hover{border-color:var(--magenta);background:var(--magenta-bg);color:var(--magenta)}
+button.tb-btn.accent{background:var(--magenta-bg);border-color:var(--magenta);color:var(--magenta)}
+button.tb-btn.success{background:var(--lime-bg);border-color:var(--lime);color:#8bca3d}
+button.tb-btn.danger-btn{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.tb-spacer{flex:1}
+.api-key-row{display:flex;align-items:center;gap:6px}
+.api-key-row input{font-size:11px;padding:4px 8px;width:200px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);font-family:var(--font-mono)}
+.api-key-row input::placeholder{color:var(--text3)}
+.api-key-row label{font-size:11px;color:var(--text2)}
+#main{display:flex;flex:1;overflow:hidden}
+#sidebar{width:280px;min-width:240px;background:var(--bg1);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column}
+.sb-section{padding:12px 14px;border-bottom:1px solid var(--border)}
+.sb-section h3{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:10px}
+.field{margin-bottom:9px}
+.field label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:3px}
+.field label .val{font-weight:600;color:var(--text1)}
+.field input[type=range]{width:100%;accent-color:var(--magenta);cursor:pointer}
+.field select,.field input[type=number]{width:100%;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);cursor:pointer}
+.field select:hover,.field select:focus{border-color:var(--magenta);outline:none}
+#content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto}
+#tabs::-webkit-scrollbar{height:0}
+.tab{padding:10px 16px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--text2);border-bottom:2px solid transparent;transition:all .15s;user-select:none}
+.tab:hover{color:var(--text1)}
+.tab.on{color:var(--magenta);border-bottom-color:var(--magenta);font-weight:500}
+#panel{flex:1;overflow-y:auto;padding:16px}
+#panel::-webkit-scrollbar{width:6px}
+#panel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 14px}
+.stat-card .n{font-size:22px;font-weight:600;line-height:1.1}
+.stat-card .l{font-size:11px;color:var(--text2);margin-top:3px}
+canvas.main-canvas{display:block;border-radius:var(--radius-lg);border:1px solid var(--border);background:#0a0e1a}
+.canvas-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-line{width:18px;height:3px;border-radius:2px;flex-shrink:0}
+.risk-row{margin-bottom:12px}
+.risk-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px}
+.risk-track{height:7px;border-radius:4px;background:var(--bg3);overflow:hidden}
+.risk-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;border:1px solid}
+.badge-ok{background:var(--lime-bg);color:#8bca3d;border-color:var(--lime)}
+.badge-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.badge-danger{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.badge-info{background:var(--blue-bg);color:var(--blue);border-color:var(--blue)}
+.badge-magenta{background:var(--magenta-bg);color:var(--magenta);border-color:var(--magenta)}
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:12px;line-height:1.6;margin-bottom:8px;border-left:3px solid}
+.alert-danger{background:var(--red-bg);color:#f5a5a5;border-color:var(--red)}
+.alert-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.alert-ok{background:var(--lime-bg);color:#8bca3d;border-color:var(--lime)}
+.alert-info{background:var(--blue-bg);color:#89bfee;border-color:var(--blue)}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.lib-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;background:var(--bg2);transition:all .15s}
+.lib-card.selected{border:2px solid var(--magenta)}
+.lib-card-name{font-size:12px;font-weight:600;margin-top:8px}
+.lib-card-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.lib-card-badges{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.lib-card canvas{width:100%;height:90px;border-radius:6px;border:1px solid var(--border)}
+.lib-card-actions{display:flex;gap:5px;margin-top:10px}
+.lib-card-actions button{flex:1;font-size:10px;padding:4px 6px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .12s}
+.lib-card-actions button:hover{border-color:var(--magenta);color:var(--magenta)}
+.lib-card-actions button.del:hover{border-color:var(--red);color:var(--red)}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.compare-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;background:var(--bg2)}
+.compare-card h4{font-size:13px;font-weight:600;margin-bottom:6px}
+.compare-table{width:100%;font-size:11px;border-collapse:collapse;margin-top:10px}
+.compare-table td{padding:3px 0}
+.compare-table td:last-child{text-align:right;font-weight:600}
+.better{color:var(--lime)!important}.worse{color:var(--red)!important}
+.viz3d-wrap{position:relative;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border)}
+.viz3d-hud{position:absolute;top:10px;left:10px;background:rgba(10,14,26,0.82);color:var(--text1);font-size:11px;padding:8px 12px;border-radius:var(--radius);line-height:1.8;pointer-events:none;border:1px solid var(--border);max-width:280px}
+.viz3d-hud strong{color:var(--magenta)}
+.viz3d-legend{position:absolute;bottom:10px;left:10px;background:rgba(10,14,26,0.82);color:var(--text2);font-size:10px;padding:7px 10px;border-radius:var(--radius);line-height:1.8;pointer-events:none;border:1px solid var(--border)}
+.viz3d-hint{position:absolute;bottom:10px;right:10px;background:rgba(10,14,26,0.7);color:var(--text3);font-size:10px;padding:5px 9px;border-radius:var(--radius);pointer-events:none}
+.viz3d-controls{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--bg1);border-top:1px solid var(--border);flex-wrap:wrap}
+.viz3d-controls label{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px}
+.viz3d-controls input[type=range]{width:80px;accent-color:var(--magenta)}
+.viz3d-controls input[type=checkbox]{accent-color:var(--magenta)}
+.ai-wrap{display:flex;flex-direction:column;height:calc(100vh - 180px);min-height:400px}
+.ai-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.ai-msg{padding:10px 14px;border-radius:var(--radius-lg);font-size:12px;line-height:1.7;max-width:85%}
+.ai-msg.user{background:var(--magenta-bg);border:1px solid rgba(214,64,159,0.3);color:#f0b8dc;align-self:flex-end}
+.ai-msg.assistant{background:var(--bg2);border:1px solid var(--border);color:var(--text1);align-self:flex-start}
+.ai-msg.loading{opacity:.6}
+.ai-input-row{display:flex;gap:8px;margin-top:12px;flex-shrink:0}
+.ai-input-row input{flex:1;font-size:12px;padding:8px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);outline:none}
+.ai-input-row input:focus{border-color:var(--magenta)}
+.ai-input-row button{font-size:12px;padding:8px 14px;border:1px solid var(--magenta);border-radius:var(--radius);background:var(--magenta-bg);color:var(--magenta);cursor:pointer}
+.ai-input-row button:hover{background:var(--magenta);color:#fff}
+.ai-ctx-btn{font-size:11px;padding:4px 9px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text2);cursor:pointer;margin-top:6px;display:inline-block}
+.ai-ctx-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.ai-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ai-sug{font-size:11px;padding:4px 9px;border:1px solid var(--border2);border-radius:20px;background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .12s}
+.ai-sug:hover{border-color:var(--magenta);color:var(--magenta);background:var(--magenta-bg)}
+.export-preview{background:#fff;color:#111;border-radius:var(--radius-lg);padding:32px;font-family:Georgia,serif;max-width:720px;margin:0 auto;border:1px solid var(--border)}
+.export-preview h1{font-size:22px;font-weight:bold;color:#111}
+.export-preview h2{font-size:14px;font-weight:bold;color:#333;border-bottom:1px solid #ddd;padding-bottom:4px;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.06em}
+.export-preview table{width:100%;font-size:11px;border-collapse:collapse}
+.export-preview td{padding:3px 0}
+.export-preview td:last-child{text-align:right;font-weight:bold}
+.export-actions{display:flex;gap:10px;margin-bottom:16px;align-items:center}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .icon{font-size:40px;margin-bottom:10px}
+.empty-state p{font-size:13px;margin-top:6px}
+.section-heading{font-size:13px;font-weight:600;margin-bottom:12px}
+.section-sub{font-size:11px;color:var(--text2);margin-bottom:14px}
+.divider{height:1px;background:var(--border);margin:14px 0}
+.chart-container{position:relative;height:300px;margin-top:14px}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--bg1)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.recipe-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.recipe-table th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);padding:6px 10px;border-bottom:1px solid var(--border)}
+.recipe-table td{padding:8px 10px;border-bottom:1px solid var(--border)}
+.recipe-table tr:last-child td{border-bottom:none}
+.recipe-amt{font-family:var(--font-mono);color:var(--magenta);font-weight:600}
+.info-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:12px}
+.info-card h4{font-size:12px;font-weight:600;margin-bottom:8px;color:var(--cyan)}
+.info-card p{font-size:12px;color:var(--text2);line-height:1.7}
+</style>
+</head>
+<body>
+<h2 class="sr-only">Jet Dyeing R&D Platform — HT disperse-on-polyester simulator with temperature profile, recipe builder, exhaustion curve, vessel schematic, 3D circulating rope, defect risk scoring, AI analysis, and PDF export</h2>
+<div id="titlebar">
+  <div class="logo">Jet Dyeing <span>R&D</span></div>
+  <div class="tb-sep"></div>
+  <select class="tb-sel" id="preset-main">
+    <option value="navy_pet">Navy PET (high energy)</option>
+    <option value="pale_micro">Pale microfiber</option>
+    <option value="red_pet">Red PET (medium)</option>
+    <option value="black_auto">Automotive black</option>
+    <option value="rpet_teal">rPET teal</option>
+    <option value="custom">Custom</option>
+  </select>
+  <button class="tb-btn" onclick="simulate()">&#9654; Simulate</button>
+  <button class="tb-btn accent" onclick="saveToLibrary()">&#9673; Save</button>
+  <button class="tb-btn success" onclick="showTab('export')">&#8595; Export PDF</button>
+  <button class="tb-btn" onclick="showTab('viz3d')">&#9680; 3D Vessel</button>
+  <div class="tb-spacer"></div>
+  <div class="api-key-row">
+    <label>AI key:</label>
+    <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off">
+    <button class="tb-btn" onclick="showTab('ai')">&#129504; AI</button>
+  </div>
+</div>
+<div id="main">
+<div id="sidebar">
+  <div class="sb-section">
+    <h3>Substrate &amp; dye</h3>
+    <div class="field">
+      <label>Polyester substrate</label>
+      <select id="substrate" onchange="machine.substrate=this.value;mc();onSubstrateChange();sim()">
+        <option value="pet">PET polyester</option>
+        <option value="microfiber">PET microfiber</option>
+        <option value="pet_cationic">Cationic-dyeable (CDP)</option>
+        <option value="recycled_pet">Recycled PET (rPET)</option>
+      </select>
+    </div>
+    <div id="sub-desc" style="font-size:10px;color:var(--text3);padding:6px 8px;background:var(--bg3);border-radius:5px;line-height:1.5;margin-bottom:8px"></div>
+    <div class="field">
+      <label>Disperse dye energy class</label>
+      <select id="dyeClass" onchange="machine.dyeClass=this.value;mc();onSubstrateChange();sim()">
+        <option value="low_energy">Low energy (E)</option>
+        <option value="medium_energy">Medium energy (SE)</option>
+        <option value="high_energy">High energy (S)</option>
+      </select>
+    </div>
+    <div id="dye-desc" style="font-size:10px;color:var(--text3);padding:6px 8px;background:var(--bg3);border-radius:5px;line-height:1.5"></div>
+    <div class="field" style="margin-top:9px"><label>Shade depth (% owf) <span class="val" id="v-shade">2.5</span></label><input type="range" id="shade" min="0.1" max="6" step="0.1" value="2.5" oninput="sv('shade');machine.shade=parseFloat(this.value);mc();sim()"></div>
+  </div>
+  <div class="sb-section">
+    <h3>Liquor &amp; chemistry</h3>
+    <div class="field"><label>Liquor ratio (1:x) <span class="val" id="v-liquorRatio">8</span></label><input type="range" id="liquorRatio" min="4" max="15" step="0.5" value="8" oninput="sv('liquorRatio');machine.liquorRatio=parseFloat(this.value);mc();sim()"></div>
+    <div class="field"><label>pH <span class="val" id="v-pH">4.5</span></label><input type="range" id="pH" min="3.5" max="7" step="0.1" value="4.5" oninput="sv('pH');machine.pH=parseFloat(this.value);mc();sim()"></div>
+    <div class="field"><label>Leveling agent (g/L) <span class="val" id="v-levelingAgent">1.0</span></label><input type="range" id="levelingAgent" min="0" max="3" step="0.1" value="1.0" oninput="sv('levelingAgent');machine.levelingAgent=parseFloat(this.value);mc();sim()"></div>
+  </div>
+  <div class="sb-section">
+    <h3>Temperature profile</h3>
+    <div class="field"><label>Peak temp (°C) <span class="val" id="v-peakTemp">130</span></label><input type="range" id="peakTemp" min="100" max="140" step="1" value="130" oninput="sv('peakTemp');machine.peakTemp=parseInt(this.value);mc();sim()"></div>
+    <div class="field"><label>Hold time (min) <span class="val" id="v-holdTime">45</span></label><input type="range" id="holdTime" min="10" max="90" step="5" value="45" oninput="sv('holdTime');machine.holdTime=parseInt(this.value);mc();sim()"></div>
+    <div class="field"><label>Heating rate (°C/min) <span class="val" id="v-heatRate">1.0</span></label><input type="range" id="heatRate" min="0.4" max="2.5" step="0.1" value="1.0" oninput="sv('heatRate');machine.heatRate=parseFloat(this.value);mc();sim()"></div>
+    <div style="font-size:10px;color:var(--text3);padding:5px 8px;background:var(--bg3);border-radius:5px;line-height:1.5;margin-bottom:8px">Lower heating rate through the 85–115°C strike zone = more level dyeing.</div>
+    <div class="field"><label>Cooling rate (°C/min) <span class="val" id="v-coolRate">2.0</span></label><input type="range" id="coolRate" min="0.5" max="4" step="0.1" value="2.0" oninput="sv('coolRate');machine.coolRate=parseFloat(this.value);mc();sim()"></div>
+  </div>
+  <div class="sb-section">
+    <h3>Machine</h3>
+    <div class="field"><label>Rope speed (m/min) <span class="val" id="v-ropeSpeed">250</span></label><input type="range" id="ropeSpeed" min="100" max="400" step="10" value="250" oninput="sv('ropeSpeed');machine.ropeSpeed=parseInt(this.value);mc();sim()"></div>
+  </div>
+  <div class="sb-section" style="border-bottom:none">
+    <h3>Quick presets</h3>
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('navy_pet')">Navy PET</button>
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('pale_micro')">Pale microfiber</button>
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('black_auto')">Automotive black</button>
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('rpet_teal')">rPET teal</button>
+    </div>
+  </div>
+</div>
+<div id="content">
+  <div id="tabs">
+    <div class="tab on" onclick="showTab('profile',this)">Temp profile</div>
+    <div class="tab" onclick="showTab('recipe',this)">Recipe</div>
+    <div class="tab" onclick="showTab('exhaust',this)">Exhaustion</div>
+    <div class="tab" onclick="showTab('vessel',this)">Vessel</div>
+    <div class="tab" onclick="showTab('risks',this)">Risk analysis</div>
+    <div class="tab" onclick="showTab('library',this)">Library</div>
+    <div class="tab" onclick="showTab('compare',this)">Compare</div>
+    <div class="tab" onclick="showTab('viz3d',this)">3D vessel</div>
+    <div class="tab" onclick="showTab('idealsetup',this)">&#9881; Ideal recipe</div>
+    <div class="tab" onclick="showTab('swatch',this)">&#127912; Swatch</div>
+    <div class="tab" onclick="showTab('ai',this)">AI analysis</div>
+    <div class="tab" onclick="showTab('export',this)">Export</div>
+  </div>
+  <div id="panel"></div>
+</div>
+</div>
+<script>
+// ══════════════════════════════════════════════════════════════
+//  JET DYEING (HT DISPERSE ON POLYESTER) — ENGINE
+// ══════════════════════════════════════════════════════════════
+// Disperse dye energy classes (SDC/low-medium-high energy) — affect strike temp & migration
+const DYE_CLASSES={
+  low_energy:{n:'Low energy (E)',strikeT:95,leveling:'good',sublim:'poor',desc:'Small molecules, dye fast, good migration/leveling but poor wash/sublimation fastness. Pale shades, fast cycles.'},
+  medium_energy:{n:'Medium energy (SE)',strikeT:110,leveling:'medium',sublim:'medium',desc:'Balanced energy. The workhorse class for most polyester shades.'},
+  high_energy:{n:'High energy (S)',strikeT:120,leveling:'poor',sublim:'good',desc:'Large molecules, slow diffusion, poor leveling but excellent fastness. Needs careful heating control; used for automotive/heat-set goods.'},
+};
+const DCKEYS=Object.keys(DYE_CLASSES);
+
+// Substrate variants (all polyester-family for HT disperse)
+const SUBSTRATES={
+  pet:{n:'PET polyester',Tg:80,maxT:135,desc:'Standard polyester. Dyes 125–135°C. Glass transition ~80°C — dye strikes above this.'},
+  microfiber:{n:'PET microfiber',Tg:80,maxT:130,desc:'High surface area — dyes look lighter, strike faster and unlevel easier. Needs slower ramp.'},
+  pet_cationic:{n:'Cationic-dyeable PET (CDP)',Tg:75,maxT:120,desc:'Lower temperature dyeing; can be over-dyed with basic dyes. Heat-sensitive.'},
+  recycled_pet:{n:'Recycled PET (rPET)',Tg:78,maxT:130,desc:'More variable dye uptake / barré risk from feedstock variation.'},
+};
+
+// Process stage colors
+const STAGE_C=['#3FA7D6','#59C3C3','#EFC050','#E8743B','#D8475E','#9B5DE5'];
+
+const PHASES=[
+  {n:'1. Load & fill',d:'Fabric loaded in rope form; vessel filled to the set liquor ratio. Auxiliaries dosed at ~40°C.'},
+  {n:'2. Set pH & disperse',d:'Acetic acid sets pH 4.5–5; dispersing & leveling agents added. Rope circulates to homogenize.'},
+  {n:'3. Controlled heating',d:'Ramp to ~85°C freely, then SLOW (≈1°C/min) through the 85–115°C strike zone where dye exhausts fastest.'},
+  {n:'4. HT dyeing hold',d:'Hold at 125–135°C for 30–60 min. Dye diffuses into the fiber; shade develops and levels.'},
+  {n:'5. Controlled cooling',d:'Cool slowly (≈2°C/min) to avoid creasing and thermal shock; below 80°C the dye is locked in.'},
+  {n:'6. Reduction clear & rinse',d:'Drop liquor, reduction clear (caustic + hydros) to strip surface dye for fastness, then rinse.'},
+];
+
+const PRESETS={
+  navy_pet:{substrate:'pet',dyeClass:'high_energy',shade:2.5,liquorRatio:8,peakTemp:130,holdTime:45,heatRate:1.0,coolRate:2.0,pH:4.5,levelingAgent:1.0,ropeSpeed:250},
+  pale_micro:{substrate:'microfiber',dyeClass:'low_energy',shade:0.4,liquorRatio:10,peakTemp:120,holdTime:30,heatRate:0.8,coolRate:1.5,pH:5.0,levelingAgent:1.5,ropeSpeed:200},
+  red_pet:{substrate:'pet',dyeClass:'medium_energy',shade:1.8,liquorRatio:8,peakTemp:130,holdTime:40,heatRate:1.0,coolRate:2.0,pH:4.5,levelingAgent:1.0,ropeSpeed:240},
+  black_auto:{substrate:'pet',dyeClass:'high_energy',shade:4.0,liquorRatio:7,peakTemp:135,holdTime:60,heatRate:0.8,coolRate:1.5,pH:4.5,levelingAgent:1.2,ropeSpeed:280},
+  rpet_teal:{substrate:'recycled_pet',dyeClass:'medium_energy',shade:1.5,liquorRatio:9,peakTemp:128,holdTime:40,heatRate:0.9,coolRate:2.0,pH:4.8,levelingAgent:1.3,ropeSpeed:230},
+};
+
+// State
+let machine={substrate:'pet',dyeClass:'high_energy',shade:2.5,liquorRatio:8,peakTemp:130,holdTime:45,heatRate:1.0,coolRate:2.0,pH:4.5,levelingAgent:1.0,ropeSpeed:250};
+let simData={};
+let library=[];
+let compareA=null,compareB=null;
+let activeTab='profile';
+let chartInst=null,chartInst2=null;
+let aiMessages=[{role:'assistant',content:'Hello! I am your HT disperse dyeing specialist.\n\nI can analyze your temperature profile, diagnose unlevelness, oligomer and creasing problems, optimize the heating gradient through the strike zone, and balance your recipe for right-first-time dyeing.\n\nClick "Send recipe" to share your setup.'}];
+let aiLoading=false;
+let idealRecs=null,idealLoading=false;
+let three=null;
+
+function sv(id){const el=document.getElementById(id);document.getElementById('v-'+id).textContent=el.value;}
+function mc(){document.getElementById('preset-main').value='custom';}
+function sim(){simulate();}
+function clrRisk(v){return v>60?'#E24B4A':v>35?'#EF9F27':'#639922';}
+function badgeRisk(v){const c=v>60?'danger':v>35?'warn':'ok';const l=v>60?'HIGH':v>35?'MEDIUM':'LOW';return`<span class="badge badge-${c}">${l}</span>`;}
+function hexToRgb(h){return`${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)}`;}
+
+// Build the temperature-time profile as an array of {t (min), temp, stage}
+function buildProfile(cfg){
+  const pts=[];
+  let t=0,temp=40;
+  // Stage 1-2: dosing at 40°C for 10 min
+  pts.push({t:0,temp:40,stage:'fill'});
+  t=10;pts.push({t,temp:40,stage:'dose'});
+  // Stage 3a: free ramp 40->85 at ~2x heatRate
+  const fastRate=cfg.heatRate*2.2;
+  let segT=(85-40)/fastRate;
+  t+=segT;pts.push({t:Math.round(t),temp:85,stage:'heat'});
+  // Stage 3b: SLOW strike-zone ramp 85->115 at heatRate
+  segT=(115-85)/cfg.heatRate;
+  t+=segT;pts.push({t:Math.round(t),temp:115,stage:'strike'});
+  // ramp 115->peak at heatRate*1.3
+  segT=(cfg.peakTemp-115)/(cfg.heatRate*1.3);
+  t+=segT;pts.push({t:Math.round(t),temp:cfg.peakTemp,stage:'strike'});
+  // Stage 4: hold
+  t+=cfg.holdTime;pts.push({t:Math.round(t),temp:cfg.peakTemp,stage:'hold'});
+  // Stage 5: cool peak->80 at coolRate
+  segT=(cfg.peakTemp-80)/cfg.coolRate;
+  t+=segT;pts.push({t:Math.round(t),temp:80,stage:'cool'});
+  // cool 80->50
+  segT=(80-50)/(cfg.coolRate*1.2);
+  t+=segT;pts.push({t:Math.round(t),temp:50,stage:'cool'});
+  // Stage 6: reduction clear (reheat to 80 hold 20)
+  t+=8;pts.push({t:Math.round(t),temp:80,stage:'clear'});
+  t+=20;pts.push({t:Math.round(t),temp:80,stage:'clear'});
+  t+=10;pts.push({t:Math.round(t),temp:40,stage:'rinse'});
+  return pts;
+}
+
+function getCfg(){
+  const sub=SUBSTRATES[machine.substrate];
+  const dc=DYE_CLASSES[machine.dyeClass];
+  return {...machine,subInfo:sub,dyeInfo:dc};
+}
+
+function computeRisks(cfg){
+  const sub=cfg.subInfo,dc=cfg.dyeInfo;
+  const profile=buildProfile(cfg);
+  const totalTime=profile[profile.length-1].t;
+
+  // ── Unlevelness / listing — the central jet dyeing defect ──
+  let unlevel=0;
+  if(cfg.heatRate>1.2)unlevel+=25;                       // too-fast strike-zone heating
+  if(cfg.heatRate>1.6)unlevel+=20;
+  if(dc.leveling==='poor')unlevel+=15;                   // high-energy dyes level poorly
+  if(cfg.levelingAgent<0.8)unlevel+=18;
+  if(cfg.liquorRatio<6)unlevel+=12;                      // tight L:R = less forgiving
+  if(machine.substrate==='microfiber'&&cfg.heatRate>1.0)unlevel+=15;
+  if(cfg.shade<0.6&&cfg.heatRate>1.0)unlevel+=10;        // pale shades show unlevelness
+
+  // ── Oligomer deposition — signature polyester HT problem ──
+  let oligomer=0;
+  if(cfg.peakTemp>130)oligomer+=25;                      // more oligomer extracted at high T
+  if(cfg.peakTemp>133)oligomer+=15;
+  if(cfg.coolRate>2.5)oligomer+=20;                      // fast cool precipitates oligomer
+  if(cfg.holdTime>50)oligomer+=15;
+  if(cfg.liquorRatio<7)oligomer+=10;                     // concentrated, less to hold oligomer
+
+  // ── Creasing / rope marks ──
+  let crease=0;
+  if(cfg.coolRate>2.5)crease+=25;                        // thermal shock on cooling
+  if(cfg.ropeSpeed<180)crease+=20;                       // slow rope dwells & marks
+  if(cfg.peakTemp>132&&cfg.ropeSpeed<220)crease+=15;
+  if(cfg.liquorRatio<6)crease+=12;                       // low liquor, fabric packs
+  if(machine.substrate==='pet_cationic')crease+=10;      // heat-sensitive
+
+  // ── Tailing / shade drift (front-to-back of batch) ──
+  let tailing=0;
+  if(cfg.heatRate>1.4)tailing+=20;
+  if(dc.leveling==='poor'&&cfg.levelingAgent<1.0)tailing+=18;
+  if(cfg.ropeSpeed<200)tailing+=15;                      // poor circulation = uneven exhaustion
+  if(cfg.holdTime<25)tailing+=15;                        // too short to equalize
+
+  // ── Dye specks / agglomeration ──
+  let specks=0;
+  if(cfg.pH>6)specks+=25;                                // disperse dyes unstable above pH 6
+  if(cfg.pH>5.5)specks+=10;
+  if(cfg.levelingAgent<0.6)specks+=15;                   // dispersant deficiency
+  if(cfg.shade>3.5)specks+=15;                           // heavy shade, more dye to keep dispersed
+  if(cfg.heatRate>1.6)specks+=10;
+
+  // ── Reduction / thermal damage ──
+  let thermal=0;
+  if(cfg.peakTemp>sub.maxT)thermal+=35;                  // exceeds substrate max
+  if(cfg.peakTemp>sub.maxT-3)thermal+=15;
+  if(cfg.holdTime>55&&cfg.peakTemp>132)thermal+=15;
+  if(machine.substrate==='pet_cationic'&&cfg.peakTemp>118)thermal+=20;
+
+  // ── Right-first-time / reproducibility ──
+  let rft=0;
+  if(cfg.heatRate>1.3)rft+=15;
+  if(cfg.pH>5.5||cfg.pH<4)rft+=15;                       // pH out of window
+  if(cfg.levelingAgent<0.8)rft+=12;
+  if(machine.substrate==='recycled_pet')rft+=15;         // feedstock variation
+  if(cfg.liquorRatio>11)rft+=10;                         // dilute, harder to reproduce exhaustion
+
+  // ── Predicted process metrics ──
+  // exhaustion % — disperse dyes typically exhaust 90-98% at correct HT
+  let exhaustion=98;
+  if(cfg.peakTemp<dc.strikeT+8)exhaustion-=15;           // not hot enough for this class
+  if(cfg.peakTemp<120)exhaustion-=10;
+  if(cfg.holdTime<25)exhaustion-=8;
+  if(cfg.pH>6)exhaustion-=6;
+  exhaustion=Math.max(60,Math.min(99,Math.round(exhaustion)));
+
+  const waterL=Math.round(cfg.liquorRatio*100);          // L per 100kg fabric
+  const energyIdx=Math.round((cfg.peakTemp-40)*cfg.liquorRatio*0.9 + totalTime*0.8);
+  const levelingScore=Math.max(5,Math.min(99,Math.round(100-unlevel*0.8)));
+  const co2=Math.round(energyIdx*0.42);
+
+  return {
+    risks:{unlevelness:Math.min(unlevel,95),oligomer:Math.min(oligomer,90),creasing:Math.min(crease,90),
+      tailing:Math.min(tailing,85),specks:Math.min(specks,90),thermal_damage:Math.min(thermal,95),
+      reproducibility:Math.min(rft,85)},
+    stats:{exhaustion,waterL,energyIdx,levelingScore,totalTime,co2,
+      peakTemp:cfg.peakTemp,liquorRatio:cfg.liquorRatio,strikeT:dc.strikeT,maxT:sub.maxT},
+    profile
+  };
+}
+
+function simulate(){const cfg=getCfg();simData={cfg,...computeRisks(cfg)};renderPanel();}
+
+const TAB_ORDER=['profile','recipe','exhaust','vessel','risks','library','compare','viz3d','idealsetup','swatch','ai','export'];
+function showTab(name,el){activeTab=name;document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',TAB_ORDER[i]===name));if(name!=='viz3d'&&three){three.running=false;three=null;}renderPanel();}
+function renderPanel(){
+  if(activeTab==='profile')renderProfile();else if(activeTab==='recipe')renderRecipe();
+  else if(activeTab==='exhaust')renderExhaust();else if(activeTab==='vessel')renderVessel();
+  else if(activeTab==='risks')renderRisks();else if(activeTab==='library')renderLibrary();
+  else if(activeTab==='compare')renderCompare();else if(activeTab==='viz3d')renderViz3D();
+  else if(activeTab==='idealsetup')renderIdealSetup();else if(activeTab==='swatch')renderSwatch();
+  else if(activeTab==='ai')renderAI();else if(activeTab==='export')renderExport();
+}
+const RLBLS={unlevelness:'Unlevelness / listing',oligomer:'Oligomer deposition',creasing:'Creasing / rope marks',tailing:'Tailing / shade drift',specks:'Dye specks',thermal_damage:'Thermal damage',reproducibility:'Reproducibility (RFT)'};
+
+// ══════════════════════════════════════════════════════════════
+//  UI HELPERS + RENDER: PROFILE, RECIPE, EXHAUSTION
+// ══════════════════════════════════════════════════════════════
+function onSubstrateChange(){
+  const sub=SUBSTRATES[machine.substrate],dc=DYE_CLASSES[machine.dyeClass];
+  const sd=document.getElementById('sub-desc');if(sd)sd.textContent=sub.desc;
+  const dd=document.getElementById('dye-desc');if(dd)dd.textContent=dc.desc;
+}
+function applyPreset(p){
+  const pr=PRESETS[p];if(!pr)return;
+  machine={...pr};
+  ['shade','liquorRatio','pH','levelingAgent','peakTemp','holdTime','heatRate','coolRate','ropeSpeed'].forEach(k=>{const el=document.getElementById(k);if(el){el.value=machine[k];sv(k);}});
+  document.getElementById('substrate').value=pr.substrate;
+  document.getElementById('dyeClass').value=pr.dyeClass;
+  onSubstrateChange();simulate();
+}
+document.getElementById('preset-main').addEventListener('change',e=>{if(e.target.value!=='custom')applyPreset(e.target.value);});
+
+function statGrid(s){
+  return `<div class="stat-grid">
+    <div class="stat-card"><div class="n">${s.exhaustion}%</div><div class="l">Dye exhaustion</div></div>
+    <div class="stat-card"><div class="n">${s.levelingScore}%</div><div class="l">Levelness</div></div>
+    <div class="stat-card"><div class="n">${s.totalTime}<span style="font-size:13px"> min</span></div><div class="l">Cycle time</div></div>
+    <div class="stat-card"><div class="n">${s.waterL}<span style="font-size:13px"> L</span></div><div class="l">Water /100kg</div></div>
+  </div>`;
+}
+
+function renderProfile(){
+  const p=document.getElementById('panel');const s=simData.stats;
+  p.innerHTML=(s?statGrid(s):'')+
+    `<div class="section-heading">Temperature–time profile</div>
+     <div class="section-sub">The dyeing cycle. The shaded band (85–115°C) is the critical strike zone where disperse dye exhausts fastest — heat slowly here for level dyeing. Dwell at peak diffuses dye into the fiber; controlled cooling prevents creasing.</div>
+     <div class="chart-container" style="height:340px"><canvas id="profile-chart"></canvas></div>
+     <div class="canvas-legend" style="margin-top:14px">
+       <div class="legend-item"><div class="legend-line" style="background:var(--magenta)"></div>Bath temperature</div>
+       <div class="legend-item"><div class="legend-dot" style="background:rgba(239,159,39,0.3)"></div>Strike zone (85–115°C)</div>
+       <div class="legend-item"><div class="legend-dot" style="background:rgba(214,64,159,0.15)"></div>HT dwell</div>
+     </div>`;
+  setTimeout(drawProfileChart,60);
+}
+function drawProfileChart(){
+  const el=document.getElementById('profile-chart');if(!el||!window.Chart)return;const cfg=simData.cfg;const prof=simData.profile;
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  const data=prof.map(pt=>({x:pt.t,y:pt.temp}));
+  const strikeBand={id:'strikeBand',beforeDraw(c){const{ctx,chartArea,scales}=c;if(!chartArea)return;const y1=scales.y.getPixelForValue(115),y2=scales.y.getPixelForValue(85);ctx.save();ctx.fillStyle='rgba(239,159,39,0.10)';ctx.fillRect(chartArea.left,y1,chartArea.right-chartArea.left,y2-y1);ctx.strokeStyle='rgba(239,159,39,0.3)';ctx.setLineDash([4,4]);ctx.strokeRect(chartArea.left,y1,chartArea.right-chartArea.left,y2-y1);ctx.restore();}};
+  chartInst=new Chart(el,{type:'line',data:{datasets:[{label:'Bath °C',data,borderColor:'#D6409F',backgroundColor:'rgba(214,64,159,0.12)',borderWidth:2.5,fill:true,tension:0.25,pointRadius:3,pointBackgroundColor:'#D6409F'}]},options:{responsive:true,maintainAspectRatio:false,parsing:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>`t = ${items[0].parsed.x} min`,label:item=>`${item.parsed.y}°C`}}},scales:{x:{type:'linear',title:{display:true,text:'Time (minutes)',color:'#9aa3b8'},ticks:{color:'#9aa3b8'},grid:{color:'rgba(255,255,255,.05)'}},y:{title:{display:true,text:'Temperature (°C)',color:'#9aa3b8'},min:20,max:145,ticks:{color:'#9aa3b8'},grid:{color:'rgba(255,255,255,.05)'}}}},plugins:[strikeBand]});
+}
+
+function renderRecipe(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><div class="icon">&#129514;</div><p>Run simulation first.</p></div>';return;}
+  // Auxiliaries scale with shade & liquor ratio
+  const dispersant=(0.5+cfg.shade*0.15).toFixed(2);
+  const aceticAcid=(0.3+(5-cfg.pH)*0.25).toFixed(2);
+  const sequestrant=(0.3).toFixed(2);
+  const reducingAgent=(cfg.shade>2?2.0:1.0).toFixed(1);
+  const caustic=(cfg.shade>2?2.0:1.0).toFixed(1);
+  document.getElementById('panel').innerHTML=`
+    <div class="section-heading">Dyeing recipe &amp; auxiliaries</div>
+    <div class="section-sub">Per batch at liquor ratio 1:${cfg.liquorRatio}. Dye expressed as % on weight of fabric (owf); auxiliaries as g/L of bath.</div>
+    <div class="info-card"><h4>Dyebath (set at 40°C, pH ${cfg.pH})</h4>
+    <table class="recipe-table">
+      <thead><tr><th>Component</th><th>Function</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>Disperse dye (${cfg.dyeInfo.n})</td><td style="color:var(--text2)">Colorant</td><td class="recipe-amt" style="text-align:right">${cfg.shade.toFixed(1)} % owf</td></tr>
+        <tr><td>Dispersing agent</td><td style="color:var(--text2)">Keeps dye in suspension</td><td class="recipe-amt" style="text-align:right">${dispersant} g/L</td></tr>
+        <tr><td>Leveling agent</td><td style="color:var(--text2)">Even dye uptake</td><td class="recipe-amt" style="text-align:right">${cfg.levelingAgent.toFixed(1)} g/L</td></tr>
+        <tr><td>Acetic acid (pH buffer)</td><td style="color:var(--text2)">Set pH 4.5–5</td><td class="recipe-amt" style="text-align:right">${aceticAcid} g/L</td></tr>
+        <tr><td>Sequestrant</td><td style="color:var(--text2)">Bind hardness ions</td><td class="recipe-amt" style="text-align:right">${sequestrant} g/L</td></tr>
+      </tbody>
+    </table></div>
+    <div class="info-card"><h4>Reduction clear (after dyeing, ~70–80°C)</h4>
+    <table class="recipe-table">
+      <thead><tr><th>Component</th><th>Function</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>Caustic soda (NaOH)</td><td style="color:var(--text2)">Alkaline medium</td><td class="recipe-amt" style="text-align:right">${caustic} g/L</td></tr>
+        <tr><td>Sodium hydrosulfite</td><td style="color:var(--text2)">Reduces surface dye</td><td class="recipe-amt" style="text-align:right">${reducingAgent} g/L</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.6">Reduction clearing strips unfixed surface dye to achieve wash &amp; rub fastness — essential for medium/dark shades on polyester.</p></div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="n">1:${cfg.liquorRatio}</div><div class="l">Liquor ratio</div></div>
+      <div class="stat-card"><div class="n">${cfg.peakTemp}°C</div><div class="l">Peak temp</div></div>
+      <div class="stat-card"><div class="n">${cfg.holdTime}<span style="font-size:13px"> min</span></div><div class="l">HT hold</div></div>
+      <div class="stat-card"><div class="n">${simData.stats.exhaustion}%</div><div class="l">Exhaustion</div></div>
+    </div>`;
+}
+
+function renderExhaust(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`
+    <div class="section-heading">Dye exhaustion &amp; strike curve</div>
+    <div class="section-sub">How dye transfers from bath to fiber over the cycle. The steep strike region shows where dye exhausts fastest — too rapid here is the root cause of unlevelness. Final exhaustion: <strong style="color:var(--magenta)">${simData.stats.exhaustion}%</strong>.</div>
+    <div class="chart-container" style="height:340px"><canvas id="exhaust-chart"></canvas></div>
+    <div class="canvas-legend" style="margin-top:14px">
+      <div class="legend-item"><div class="legend-line" style="background:var(--magenta)"></div>Dye on fiber (%)</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--cyan)"></div>Bath temperature (°C)</div>
+    </div>
+    <div id="exhaust-alerts" style="margin-top:14px"></div>`;
+  setTimeout(drawExhaustChart,60);
+}
+function drawExhaustChart(){
+  const el=document.getElementById('exhaust-chart');if(!el||!window.Chart)return;const cfg=simData.cfg,prof=simData.profile,finalEx=simData.stats.exhaustion;
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  // exhaustion follows a sigmoid keyed to temperature crossing the strike zone
+  const exData=[],tempData=[];
+  prof.forEach(pt=>{
+    const frac=Math.max(0,Math.min(1,(pt.temp-85)/(cfg.peakTemp-85)));
+    let ex=0;
+    if(pt.stage==='hold')ex=finalEx;
+    else if(pt.temp>=85)ex=finalEx*(1/(1+Math.exp(-8*(frac-0.4))));
+    else ex=2;
+    if(pt.stage==='cool'||pt.stage==='clear'||pt.stage==='rinse')ex=finalEx;
+    exData.push({x:pt.t,y:Math.round(ex)});
+    tempData.push({x:pt.t,y:pt.temp});
+  });
+  chartInst=new Chart(el,{type:'line',data:{datasets:[{label:'Exhaustion %',data:exData,borderColor:'#D6409F',backgroundColor:'rgba(214,64,159,0.12)',borderWidth:2.5,fill:true,tension:0.3,pointRadius:0,yAxisID:'y'},{label:'Temp °C',data:tempData,borderColor:'#3FA7D6',borderWidth:1.5,borderDash:[5,4],fill:false,tension:0.25,pointRadius:0,yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,parsing:false,plugins:{legend:{display:false}},scales:{x:{type:'linear',title:{display:true,text:'Time (minutes)',color:'#9aa3b8'},ticks:{color:'#9aa3b8'},grid:{color:'rgba(255,255,255,.05)'}},y:{position:'left',min:0,max:100,title:{display:true,text:'Exhaustion (%)',color:'#D6409F'},ticks:{color:'#D6409F'},grid:{color:'rgba(255,255,255,.05)'}},y1:{position:'right',min:20,max:145,title:{display:true,text:'Temp (°C)',color:'#3FA7D6'},ticks:{color:'#3FA7D6'},grid:{display:false}}}}});
+  const alerts=[],d=document.getElementById('exhaust-alerts');
+  if(simData.stats.exhaustion<85)alerts.push({t:'warn',m:`Exhaustion only ${simData.stats.exhaustion}% — raise peak temp toward ${cfg.dyeInfo.strikeT+15}°C or extend hold time for this dye class.`});
+  if(cfg.heatRate>1.4)alerts.push({t:'danger',m:`Fast heating (${cfg.heatRate}°C/min) through the strike zone causes rapid, uneven exhaustion → unlevelness. Slow to ≤1.0°C/min between 85–115°C.`});
+  if(!alerts.length)alerts.push({t:'ok',m:'Exhaustion profile is well-controlled for level dyeing.'});
+  if(d)d.innerHTML=alerts.map(a=>`<div class="alert alert-${a.t}">${a.m}</div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: VESSEL SCHEMATIC, RISKS, LIBRARY, COMPARE
+// ══════════════════════════════════════════════════════════════
+function renderVessel(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`
+    <div class="section-heading">Jet dyeing vessel — circulation schematic</div>
+    <div class="section-sub">Fabric travels in rope form, driven by the jet nozzle and lifter reel, through the heated liquor. The pump circulates dye liquor through the heat exchanger and back to the jet. Liquor ratio 1:${cfg.liquorRatio}.</div>
+    <canvas id="vessel-canvas" class="main-canvas" width="780" height="380" style="width:100%;height:380px"></canvas>
+    <div class="stat-grid" style="margin-top:16px">
+      <div class="stat-card"><div class="n">1:${cfg.liquorRatio}</div><div class="l">Liquor ratio</div></div>
+      <div class="stat-card"><div class="n">${cfg.ropeSpeed}<span style="font-size:13px"> m/min</span></div><div class="l">Rope speed</div></div>
+      <div class="stat-card"><div class="n">${cfg.peakTemp}°C</div><div class="l">Peak temp</div></div>
+      <div class="stat-card"><div class="n">${simData.stats.waterL}<span style="font-size:13px"> L</span></div><div class="l">Water /100kg</div></div>
+    </div>`;
+  drawVessel(cfg);
+}
+function drawVessel(cfg){
+  const canvas=document.getElementById('vessel-canvas');if(!canvas)return;
+  canvas.width=canvas.offsetWidth*devicePixelRatio;canvas.height=380*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth,h=380;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+  // Vessel body (rounded chamber)
+  const vx=w*0.28,vy=70,vw=w*0.46,vh=230;
+  ctx.fillStyle='rgba(63,167,214,0.06)';ctx.strokeStyle='#3a4560';ctx.lineWidth=2.5;
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(vx,vy,vw,vh,40);else ctx.rect(vx,vy,vw,vh);ctx.fill();ctx.stroke();
+  // Liquor level
+  const liqY=vy+vh*0.42;
+  ctx.fillStyle='rgba(214,64,159,0.10)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(vx+4,liqY,vw-8,vy+vh-liqY-6,20);else ctx.rect(vx+4,liqY,vw-8,vy+vh-liqY-6);ctx.fill();
+  ctx.strokeStyle='rgba(214,64,159,0.4)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(vx+6,liqY);ctx.lineTo(vx+vw-6,liqY);ctx.stroke();
+  // Fabric rope loop (the plaited fabric going round)
+  ctx.strokeStyle='#D6409F';ctx.lineWidth=8;ctx.lineCap='round';ctx.globalAlpha=0.85;
+  const cx=vx+vw/2,cyr=vy+vh*0.6,rx=vw*0.32,ry=vh*0.26;
+  ctx.beginPath();ctx.ellipse(cx,cyr,rx,ry,0,0,Math.PI*2);ctx.stroke();
+  // rope texture (plaits)
+  ctx.globalAlpha=0.5;ctx.lineWidth=2;ctx.strokeStyle='#f0b8dc';
+  for(let a=0;a<Math.PI*2;a+=0.3){const x1=cx+Math.cos(a)*rx,y1=cyr+Math.sin(a)*ry;ctx.beginPath();ctx.arc(x1,y1,3,0,Math.PI*2);ctx.stroke();}
+  ctx.globalAlpha=1;
+  // Lifter reel (top)
+  ctx.fillStyle='#59C3C3';ctx.beginPath();ctx.arc(cx,vy+26,18,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#0a0e1a';ctx.lineWidth=2;for(let a=0;a<Math.PI*2;a+=Math.PI/4){ctx.beginPath();ctx.moveTo(cx,vy+26);ctx.lineTo(cx+Math.cos(a)*18,vy+26+Math.sin(a)*18);ctx.stroke();}
+  ctx.fillStyle='#9aa3b8';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('Lifter reel',cx,vy+10);
+  // Jet nozzle (where fabric accelerates)
+  const jx=vx+vw-30,jy=vy+50;
+  ctx.fillStyle='#E8743B';ctx.beginPath();ctx.moveTo(jx-14,jy-8);ctx.lineTo(jx+8,jy);ctx.lineTo(jx-14,jy+8);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#E8743B';ctx.font='9px system-ui';ctx.fillText('Jet',jx-6,jy-14);
+  // Circulation pump + heat exchanger (external loop)
+  ctx.strokeStyle='#3FA7D6';ctx.lineWidth=2.5;ctx.globalAlpha=0.8;
+  // pipe from bottom of vessel out to pump
+  ctx.beginPath();ctx.moveTo(vx+10,vy+vh-10);ctx.lineTo(w*0.12,vy+vh-10);ctx.lineTo(w*0.12,h-40);ctx.lineTo(w*0.5,h-40);ctx.stroke();
+  // up to heat exchanger and back to jet
+  ctx.beginPath();ctx.moveTo(w*0.5,h-40);ctx.lineTo(w*0.82,h-40);ctx.lineTo(w*0.82,jy);ctx.lineTo(jx+8,jy);ctx.stroke();
+  ctx.globalAlpha=1;
+  // pump
+  ctx.fillStyle='#3FA7D6';ctx.beginPath();ctx.arc(w*0.3,h-40,16,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#0a0e1a';ctx.font='14px system-ui';ctx.fillText('⟳',w*0.3,h-35);
+  ctx.fillStyle='#9aa3b8';ctx.font='9px system-ui';ctx.fillText('Pump',w*0.3,h-18);
+  // heat exchanger
+  ctx.fillStyle='#E8743B';ctx.fillRect(w*0.6,h-52,40,24);
+  ctx.strokeStyle='#0a0e1a';ctx.lineWidth=1.5;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(w*0.6+4+i*10,h-52);ctx.lineTo(w*0.6+4+i*10,h-28);ctx.stroke();}
+  ctx.fillStyle='#9aa3b8';ctx.fillText('Heat exchanger',w*0.62,h-58);
+  // flow arrows
+  ctx.fillStyle='#3FA7D6';ctx.font='13px system-ui';
+  ctx.fillText('→',w*0.3,h-36);ctx.fillText('→',w*0.5,h-36);
+  // temperature badge
+  ctx.fillStyle=cfg.peakTemp>cfg.subInfo.maxT?'#E24B4A':'#D6409F';ctx.font='600 13px system-ui';ctx.textAlign='left';
+  ctx.fillText(`${cfg.peakTemp}°C · ${cfg.subInfo.n}`,vx+10,vy-6);
+  ctx.textAlign='left';
+}
+
+const RISK_DESC={unlevelness:'Side-center-side or end-to-end shade variation',oligomer:'White/grey cyclic-trimer deposits on fabric & machine',creasing:'Permanent rope-mark creases set by HT',tailing:'Shade drifts from start to end of the batch',specks:'Undispersed dye agglomerates as spots',thermal_damage:'Fiber degradation above safe temperature',reproducibility:'Batch-to-batch shade inconsistency'};
+
+function renderRisks(){
+  const p=document.getElementById('panel');if(!simData.risks){p.innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  const{risks,stats,cfg}=simData;const high=Object.entries(risks).filter(([,v])=>v>60).map(([k])=>RLBLS[k]);
+  p.innerHTML=statGrid(stats)+
+    `<div class="divider"></div><div class="section-heading">HT disperse dyeing defect risks</div>
+     ${Object.entries(risks).map(([k,v])=>`<div class="risk-row"><div class="risk-header"><span>${RLBLS[k]} <span style="color:var(--text3);font-size:10px">— ${RISK_DESC[k]}</span></span>${badgeRisk(v)}</div><div class="risk-track"><div class="risk-fill" style="width:${v}%;background:${clrRisk(v)}"></div></div></div>`).join('')}
+     ${high.length?`<div class="alert alert-danger"><strong>Action required:</strong> ${high.join(', ')} — see AI Analysis for corrective steps.</div>`:''}
+     ${cfg.peakTemp>cfg.subInfo.maxT?`<div class="alert alert-danger"><strong>Over temperature:</strong> Peak ${cfg.peakTemp}°C exceeds the ${cfg.subInfo.maxT}°C limit for ${cfg.subInfo.n}.</div>`:''}
+     <div class="divider"></div><div class="section-heading">Process &amp; sustainability</div>
+     <div class="stat-grid">
+       <div class="stat-card"><div class="n">${stats.energyIdx}</div><div class="l">Energy index</div></div>
+       <div class="stat-card"><div class="n">${stats.co2}<span style="font-size:13px"> kg</span></div><div class="l">Est. CO₂ /batch</div></div>
+       <div class="stat-card"><div class="n">${stats.totalTime}<span style="font-size:13px"> min</span></div><div class="l">Cycle time</div></div>
+       <div class="stat-card"><div class="n">${stats.exhaustion}%</div><div class="l">Exhaustion</div></div>
+     </div>
+     <div class="chart-container" style="height:220px"><canvas id="risk-chart" role="img" aria-label="Risk chart">Risk chart.</canvas></div>`;
+  setTimeout(()=>{const el=document.getElementById('risk-chart');if(!el||!window.Chart)return;if(chartInst){chartInst.destroy();chartInst=null;}chartInst=new Chart(el,{type:'bar',data:{labels:Object.keys(risks).map(k=>RLBLS[k].split(' ')[0].split('/')[0]),datasets:[{label:'Risk %',data:Object.values(risks),backgroundColor:Object.values(risks).map(v=>v>60?'rgba(226,75,74,.4)':v>35?'rgba(239,159,39,.4)':'rgba(99,153,34,.4)'),borderColor:Object.values(risks).map(v=>clrRisk(v)),borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',color:'#9aa3b8',font:{size:10}},grid:{color:'rgba(255,255,255,.05)'},border:{display:false}},x:{ticks:{color:'#9aa3b8',font:{size:9}},grid:{display:false},border:{display:false}}}}});},80);
+}
+
+function renderLibrary(){
+  const p=document.getElementById('panel');const selCount=[compareA,compareB].filter(x=>x!==null).length;
+  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div><div class="section-heading" style="margin-bottom:2px">${library.length} saved</div><div class="section-sub">${selCount} selected for comparison</div></div><div style="display:flex;gap:8px">${selCount>=2?`<button class="tb-btn accent" onclick="showTab('compare')">&#9870; Compare</button>`:''}${library.length>0?`<button class="tb-btn danger-btn" onclick="if(confirm('Clear all?')){library=[];compareA=null;compareB=null;renderLibrary();}">Clear all</button>`:''}</div></div>
+  ${library.length===0?`<div class="empty-state"><div class="icon">&#9673;</div><p style="font-size:14px;color:var(--text2)">No saved recipes.</p><p>Run a simulation, then click <strong style="color:var(--magenta)">Save</strong>.</p></div>`:`<div class="lib-grid" id="lib-grid"></div>`}`;
+  const grid=document.getElementById('lib-grid');if(!grid)return;
+  library.forEach((item,idx)=>{const maxR=Math.max(...Object.values(item.risks));const tr=maxR>60?'danger':maxR>35?'warn':'ok';const sel=compareA===idx||compareB===idx;const card=document.createElement('div');card.className='lib-card'+(sel?' selected':'');
+    card.innerHTML=`<canvas id="thumb-${idx}" width="190" height="90"></canvas><div class="lib-card-name">${item.name}</div><div class="lib-card-sub">${item.cfg.subInfo.n} · ${item.cfg.shade}% owf</div><div class="lib-card-badges"><span class="badge badge-magenta">${item.cfg.peakTemp}°C</span><span class="badge badge-${tr}">${tr==='ok'?'Low':tr==='warn'?'Med':'High'} risk</span></div><div class="lib-card-actions"><button onclick="loadFromLib(${idx})">&#8635; Load</button><button onclick="toggleCompare(${idx})">${sel?'&#10003; Sel':'Compare'}</button><button class="del" onclick="deleteLib(${idx})">&#128465;</button></div>`;
+    grid.appendChild(card);setTimeout(()=>drawThumb(idx),60);});
+}
+function drawThumb(idx){const canvas=document.getElementById(`thumb-${idx}`);if(!canvas)return;const item=library[idx];canvas.width=(canvas.offsetWidth||190)*devicePixelRatio;canvas.height=90*devicePixelRatio;const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);const w=canvas.offsetWidth||190,h=90;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);const prof=item.profile||[];if(!prof.length)return;const maxT=Math.max(...prof.map(p=>p.t)),minTemp=20,maxTemp=145;ctx.strokeStyle='#D6409F';ctx.lineWidth=2;ctx.beginPath();prof.forEach((pt,i)=>{const x=8+(pt.t/maxT)*(w-16),y=h-8-((pt.temp-minTemp)/(maxTemp-minTemp))*(h-16);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}
+function saveToLibrary(){if(!simData.cfg){alert('Run a simulation first.');return;}const cfg=simData.cfg;library.push({name:`${cfg.dyeInfo.n.split(' ')[0]} · ${cfg.shade}% · ${cfg.peakTemp}°C`,cfg:JSON.parse(JSON.stringify(cfg)),risks:{...simData.risks},stats:{...simData.stats},profile:simData.profile.map(p=>({...p})),ts:Date.now()});showTab('library');}
+function loadFromLib(idx){const item=library[idx],cfg=item.cfg;machine={substrate:cfg.substrate,dyeClass:cfg.dyeClass,shade:cfg.shade,liquorRatio:cfg.liquorRatio,peakTemp:cfg.peakTemp,holdTime:cfg.holdTime,heatRate:cfg.heatRate,coolRate:cfg.coolRate,pH:cfg.pH,levelingAgent:cfg.levelingAgent,ropeSpeed:cfg.ropeSpeed};['shade','liquorRatio','pH','levelingAgent','peakTemp','holdTime','heatRate','coolRate','ropeSpeed'].forEach(k=>{const el=document.getElementById(k);if(el){el.value=machine[k];sv(k);}});document.getElementById('substrate').value=cfg.substrate;document.getElementById('dyeClass').value=cfg.dyeClass;onSubstrateChange();simulate();showTab('profile');}
+function deleteLib(idx){library.splice(idx,1);if(compareA===idx)compareA=null;if(compareB===idx)compareB=null;renderLibrary();}
+function toggleCompare(idx){if(compareA===idx)compareA=null;else if(compareB===idx)compareB=null;else if(compareA===null)compareA=idx;else compareB=idx;renderLibrary();}
+
+function renderCompare(){
+  const p=document.getElementById('panel');
+  if(compareA===null||compareB===null||!library[compareA]||!library[compareB]){p.innerHTML=`<div class="empty-state"><div class="icon">&#9870;</div><p>Select two recipes in the Library tab.</p><button class="tb-btn accent" style="margin-top:12px" onclick="showTab('library')">Go to library</button></div>`;return;}
+  const A=library[compareA],B=library[compareB];const dc=(a,b,hib=true)=>a===b?'':(hib?a<b:a>b)?'better':'worse';
+  p.innerHTML=`<div class="section-heading">Side-by-side comparison</div><div class="compare-grid">${[A,B].map((X,xi)=>`<div class="compare-card" style="border-color:${xi===0?'var(--magenta)':'var(--cyan)'}55"><h4 style="color:${xi===0?'var(--magenta)':'var(--cyan)'}">${X.name}</h4><div style="font-size:11px;color:var(--text2);margin-bottom:8px">${X.cfg.subInfo.n} · 1:${X.cfg.liquorRatio}</div><table class="compare-table">${[['exhaustion','Exhaustion %',true],['levelingScore','Levelness %',true],['totalTime','Cycle min',false],['energyIdx','Energy idx',false],['waterL','Water L',false]].map(([k,l,hib])=>`<tr><td style="color:var(--text2)">${l}</td><td class="${dc(X.stats[k],(xi===0?B:A).stats[k],!hib)}">${X.stats[k]}</td></tr>`).join('')}<tr><td colspan="2" style="padding-top:6px;font-size:10px;color:var(--text3);text-transform:uppercase">Risks</td></tr>${Object.entries(X.risks).map(([k,v])=>`<tr><td style="color:var(--text2)">${RLBLS[k].split(' ')[0].split('/')[0]}</td><td class="${dc(v,(xi===0?B:A).risks[k])}">${v}%</td></tr>`).join('')}</table></div>`).join('')}</div><div class="alert alert-info" style="margin-top:12px"><span style="color:var(--lime)">Green</span> = better · <span style="color:var(--red)">Red</span> = worse.</div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: 3D VESSEL (circulating rope + jet)
+// ══════════════════════════════════════════════════════════════
+function renderViz3D(){
+  if(three){three.running=false;three=null;}const cfg=simData.cfg;
+  document.getElementById('panel').innerHTML=`
+  <div class="viz3d-wrap">
+    <canvas id="c3d" style="display:block;width:100%;height:480px;touch-action:none"></canvas>
+    <div class="viz3d-hud" id="hud3d"></div>
+    <div class="viz3d-legend" id="leg3d"></div>
+    <div class="viz3d-hint">Drag orbit · Scroll zoom</div>
+  </div>
+  <div class="viz3d-controls">
+    <label>Speed <input type="range" id="sp3d" min="0.1" max="3" step="0.1" value="1"> <span id="sp3d-l">1.0×</span></label>
+    <button class="tb-btn" id="play3d">&#9646;&#9646; Pause</button>
+    <label><input type="checkbox" id="fl3d" checked> Liquor</label>
+    <label><input type="checkbox" id="rp3d" checked> Fabric rope</label>
+    <span style="font-size:11px;color:var(--text2);margin-left:auto">${cfg.peakTemp}°C · 1:${cfg.liquorRatio} · ${cfg.ropeSpeed}m/min</span>
+  </div>`;
+  setTimeout(()=>init3D(cfg),50);
+}
+function init3D(cfg){
+  if(!window.THREE){document.getElementById('hud3d').textContent='Three.js not loaded.';return;}
+  const canvas=document.getElementById('c3d');if(!canvas)return;
+  const W=canvas.offsetWidth,H=480;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,H);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0e1a);scene.fog=new THREE.Fog(0x0a0e1a,40,100);
+  const camera=new THREE.PerspectiveCamera(46,W/H,.1,200);const target=new THREE.Vector3(0,0,0);
+  let theta=0.7,phi=1.05,radius=30;
+  function uc(){camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target);}uc();
+  scene.add(new THREE.AmbientLight(0xffffff,.6));
+  const dir=new THREE.DirectionalLight(0xffffff,.9);dir.position.set(12,16,10);scene.add(dir);
+  const fill=new THREE.DirectionalLight(0xD6409F,.25);fill.position.set(-8,4,-6);scene.add(fill);
+  const grid=new THREE.GridHelper(44,44,0x1a2244,0x1a2244);grid.position.y=-9;scene.add(grid);
+  let isDrag=false,lastM={x:0,y:0},pinchD=null;
+  canvas.addEventListener('mousedown',e=>{isDrag=true;lastM={x:e.clientX,y:e.clientY};});
+  window.addEventListener('mouseup',()=>isDrag=false);
+  window.addEventListener('mousemove',e=>{if(!isDrag)return;theta-=(e.clientX-lastM.x)*.008;phi=Math.max(.15,Math.min(1.6,phi-(e.clientY-lastM.y)*.008));lastM={x:e.clientX,y:e.clientY};uc();});
+  canvas.addEventListener('wheel',e=>{radius=Math.max(12,Math.min(55,radius+e.deltaY*.04));uc();e.preventDefault();},{passive:false});
+  canvas.addEventListener('touchstart',e=>{if(e.touches.length===1){isDrag=true;lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};}else if(e.touches.length===2)pinchD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});
+  canvas.addEventListener('touchend',()=>{isDrag=false;pinchD=null;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(e.touches.length===1&&isDrag){theta-=(e.touches[0].clientX-lastM.x)*.008;phi=Math.max(.15,Math.min(1.6,phi-(e.touches[0].clientY-lastM.y)*.008));lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};uc();}else if(e.touches.length===2&&pinchD){const nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);radius=Math.max(12,Math.min(55,radius-(nd-pinchD)*.04));pinchD=nd;uc();}},{passive:true});
+
+  // Vessel — a transparent rounded cylinder lying on its side
+  const vesselR=7,vesselL=16;
+  const vessel=new THREE.Mesh(new THREE.CylinderGeometry(vesselR,vesselR,vesselL,40,1,true),new THREE.MeshPhongMaterial({color:0x2a3550,transparent:true,opacity:0.18,side:THREE.DoubleSide}));
+  vessel.rotation.z=Math.PI/2;scene.add(vessel);
+  // end caps (rings)
+  [-vesselL/2,vesselL/2].forEach(x=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(vesselR,0.2,8,40),new THREE.MeshPhongMaterial({color:0x3a4560}));ring.position.x=x;ring.rotation.y=Math.PI/2;scene.add(ring);});
+  // Liquor (partial fill — a half cylinder)
+  const tempColor=new THREE.Color().setHSL(0.9-(cfg.peakTemp-100)/300,0.6,0.45);
+  let liquor=new THREE.Mesh(new THREE.CylinderGeometry(vesselR*0.92,vesselR*0.92,vesselL-0.5,40,1,false,0,Math.PI),new THREE.MeshPhongMaterial({color:tempColor,transparent:true,opacity:0.32,side:THREE.DoubleSide}));
+  liquor.rotation.z=Math.PI/2;liquor.rotation.x=Math.PI;scene.add(liquor);
+
+  // Fabric rope — a torus knot-ish loop circulating through the vessel
+  const ropeColor=new THREE.Color('#D6409F');
+  const ropeCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-vesselL/2+2,2,0),new THREE.Vector3(-3,vesselR-2,1.5),
+    new THREE.Vector3(3,vesselR-1,0),new THREE.Vector3(vesselL/2-2,1,-1.5),
+    new THREE.Vector3(vesselL/2-2,-3,0),new THREE.Vector3(3,-vesselR+2,1.5),
+    new THREE.Vector3(-3,-vesselR+1,0),new THREE.Vector3(-vesselL/2+2,-2,-1.5)
+  ],true);
+  const ropeMesh=new THREE.Mesh(new THREE.TubeGeometry(ropeCurve,120,0.55,10,true),new THREE.MeshPhongMaterial({color:ropeColor,shininess:30}));
+  scene.add(ropeMesh);
+  // Moving fabric markers (chevrons) along the rope to show circulation
+  const markers=[];
+  for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.12,6,12),new THREE.MeshPhongMaterial({color:0xf0b8dc}));m.rotation.y=Math.PI/2;scene.add(m);markers.push(m);}
+  // Jet nozzle (cone) at one end where rope enters fast
+  const jet=new THREE.Mesh(new THREE.ConeGeometry(0.7,1.6,12),new THREE.MeshPhongMaterial({color:'#E8743B',shininess:80}));
+  jet.position.set(-vesselL/2+1,2.5,0);jet.rotation.z=-Math.PI/2;scene.add(jet);
+  // Lifter reel (cylinder) at top
+  const reel=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,3,16),new THREE.MeshPhongMaterial({color:'#59C3C3',shininess:60}));
+  reel.position.set(0,vesselR-1,0);reel.rotation.x=Math.PI/2;scene.add(reel);
+  // External pipe loop + pump + heat exchanger
+  const pipeMat=new THREE.MeshPhongMaterial({color:0x3FA7D6});
+  const pipePts=[new THREE.Vector3(vesselL/2,-vesselR,0),new THREE.Vector3(vesselL/2+3,-vesselR,0),new THREE.Vector3(vesselL/2+3,-3,0),new THREE.Vector3(vesselL/2+3,2,0),new THREE.Vector3(vesselL/2,2.5,0)];
+  const pipe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pipePts),32,0.3,8,false),pipeMat);scene.add(pipe);
+  const pump=new THREE.Mesh(new THREE.SphereGeometry(1,16,16),new THREE.MeshPhongMaterial({color:'#3FA7D6',shininess:60}));pump.position.set(vesselL/2+3,-3,0);scene.add(pump);
+  const hx=new THREE.Mesh(new THREE.BoxGeometry(1.4,3,1.4),new THREE.MeshPhongMaterial({color:'#E8743B'}));hx.position.set(vesselL/2+3,0,0);scene.add(hx);
+
+  let t=0,playing=true,speed=1;const state={running:true};three=state;
+  document.getElementById('play3d')?.addEventListener('click',()=>{playing=!playing;const b=document.getElementById('play3d');if(b)b.innerHTML=playing?'&#9646;&#9646; Pause':'&#9654; Play';});
+  document.getElementById('sp3d')?.addEventListener('input',e=>{speed=parseFloat(e.target.value);document.getElementById('sp3d-l').textContent=speed.toFixed(1)+'×';});
+
+  const leg=document.getElementById('leg3d');
+  if(leg)leg.innerHTML=`<span style="display:inline-block;width:10px;height:3px;background:#D6409F;margin-right:5px;vertical-align:middle"></span>Fabric rope<br><span style="display:inline-block;width:8px;height:8px;background:#E8743B;margin-right:5px"></span>Jet / heat exchanger<br><span style="display:inline-block;width:8px;height:8px;background:#59C3C3;margin-right:5px"></span>Lifter reel<br><span style="display:inline-block;width:8px;height:8px;background:${'#'+tempColor.getHexString()};margin-right:5px"></span>Dye liquor`;
+
+  function loop(){
+    if(!state.running){renderer.render(scene,camera);return;}
+    requestAnimationFrame(loop);
+    if(!playing){renderer.render(scene,camera);return;}
+    t+=0.004*speed*(cfg.ropeSpeed/250);
+    // markers travel along rope curve
+    if(document.getElementById('rp3d')?.checked!==false){ropeMesh.visible=true;markers.forEach((m,i)=>{m.visible=true;const u=(t+i/markers.length)%1;const pos=ropeCurve.getPointAt(u);const tan=ropeCurve.getTangentAt(u);m.position.copy(pos);m.lookAt(pos.clone().add(tan));});}
+    else{ropeMesh.visible=false;markers.forEach(m=>m.visible=false);}
+    liquor.visible=document.getElementById('fl3d')?.checked!==false;
+    reel.rotation.z+=0.05*speed;
+    // liquor shimmer
+    liquor.material.opacity=0.28+Math.sin(t*20)*0.04;
+    const hud=document.getElementById('hud3d');
+    const phase=PHASES[Math.min(Math.floor((t*3)%6),5)];
+    if(hud)hud.innerHTML=`<strong>Jet vessel — ${cfg.peakTemp}°C</strong><br><span style="opacity:.85;font-size:10px">${phase.n}</span><br><span style="opacity:.7;font-size:9px">${phase.d}</span><br><span style="opacity:.4;font-size:9px">Rope ${cfg.ropeSpeed} m/min · 1:${cfg.liquorRatio}</span>`;
+    renderer.render(scene,camera);
+  }
+  loop();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: IDEAL RECIPE, SWATCH, AI, EXPORT
+// ══════════════════════════════════════════════════════════════
+function renderIdealSetup(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px"><div><div class="section-heading" style="margin-bottom:2px">Ideal dyeing recipe</div><div class="section-sub">AI recommendations for temperature profile, pH, and auxiliaries</div></div><div style="display:flex;gap:8px"><button class="tb-btn accent" id="ideal-btn" onclick="generateIdeal()">&#9881; Generate</button>${idealRecs?`<button class="tb-btn" onclick="generateIdeal(true)">&#8635; Regenerate</button>`:''}</div></div>
+  <div id="ideal-content">${idealRecs?renderIdealContent():`<div class="empty-state"><div class="icon">&#9881;</div><p>Click Generate for AI recommendations on heating rate, peak temp, pH, and leveling.</p></div>`}</div>`;
+}
+function renderIdealContent(){
+  if(!idealRecs)return'';const rec=idealRecs,cfg=simData.cfg;
+  function dr(label,cur,ideal,unit='',hib=null){const c=String(cur),id=String(ideal);if(c===id)return`<tr><td style="color:var(--text2);padding:5px 0;font-size:12px">${label}</td><td style="text-align:right;font-size:12px">${c}${unit}</td><td style="text-align:center;color:var(--text3)">→</td><td style="text-align:right;font-size:12px;color:var(--text3)">${id}${unit}</td></tr>`;const nc=parseFloat(c),ni=parseFloat(id);let better=null;if(!isNaN(nc)&&!isNaN(ni)&&hib!==null)better=hib?ni>nc:ni<nc;const col=better===null?'var(--blue)':better?'var(--lime)':'var(--amber)';return`<tr><td style="color:var(--text2);padding:5px 0;font-size:12px">${label}</td><td style="text-align:right;font-size:12px">${c}${unit}</td><td style="text-align:center;font-size:11px;color:${col}">${better===null?'→':better?'&#8593;':'&#8595;'}</td><td style="text-align:right;font-size:12px;font-weight:600;color:${col}">${id}${unit}</td></tr>`;}
+  return `<div class="alert alert-info" style="margin-bottom:14px"><strong>Summary:</strong> ${rec.summary||'Recommendations generated.'}</div>
+  ${rec.canApply!==false?`<div style="margin-bottom:14px"><button class="tb-btn success" onclick="applyIdeal()" style="font-size:13px;padding:7px 16px">&#10003; Apply recommendations</button></div>`:''}
+  <div class="compare-grid">
+    <div class="compare-card"><h4 style="color:var(--magenta)">Temperature profile</h4><table style="width:100%;border-collapse:collapse"><tbody>${dr('Peak temp',cfg.peakTemp,rec.peakTemp||cfg.peakTemp,'°C',null)}${dr('Hold time',cfg.holdTime,rec.holdTime||cfg.holdTime,' min',null)}${dr('Heating rate',cfg.heatRate,rec.heatRate||cfg.heatRate,'°C/min',null)}${dr('Cooling rate',cfg.coolRate,rec.coolRate||cfg.coolRate,'°C/min',null)}</tbody></table></div>
+    <div class="compare-card"><h4 style="color:var(--cyan)">Chemistry</h4><table style="width:100%;border-collapse:collapse"><tbody>${dr('pH',cfg.pH,rec.pH||cfg.pH,'',null)}${dr('Leveling agent',cfg.levelingAgent,rec.levelingAgent||cfg.levelingAgent,' g/L',null)}${dr('Liquor ratio',cfg.liquorRatio,rec.liquorRatio||cfg.liquorRatio,'',null)}</tbody></table></div>
+  </div>
+  ${rec.recipeRec?`<div class="compare-card" style="margin-top:14px"><h4 style="color:var(--violet)">Recipe advice</h4><div style="font-size:12px;color:var(--text1);line-height:1.7">${rec.recipeRec}</div></div>`:''}
+  ${rec.reasoning?`<div style="margin-top:14px"><div class="section-heading" style="margin-bottom:8px">Reasoning</div>${Array.isArray(rec.reasoning)?rec.reasoning.map(r=>`<div class="alert alert-info" style="font-size:12px"><strong>${r.param||''}:</strong> ${r.reason||r}</div>`).join(''):`<div style="font-size:12px;line-height:1.7">${rec.reasoning.replace(/\n/g,'<br>')}</div>`}</div>`:''}
+  ${rec.warnings?.length?`<div style="margin-top:14px">${rec.warnings.map(w=>`<div class="alert alert-warn" style="font-size:12px">${w}</div>`).join('')}</div>`:''}`;
+}
+async function generateIdeal(force){
+  if(idealLoading)return;const apiKey=document.getElementById('api-key').value.trim();if(!apiKey){alert('Enter your Anthropic API key in the top bar.');return;}if(!simData.cfg)return;
+  idealLoading=true;const btn=document.getElementById('ideal-btn');if(btn)btn.textContent='Generating...';
+  const cfg=simData.cfg,{risks,stats}=simData;
+  const prompt=`HT disperse dyeing (jet machine) specialist. Analyze and return ONLY valid JSON.\n\nSETUP:\nSubstrate: ${cfg.subInfo.n} (max ${cfg.subInfo.maxT}°C) | Dye: ${cfg.dyeInfo.n} | Shade: ${cfg.shade}% owf\nLiquor ratio 1:${cfg.liquorRatio} | pH ${cfg.pH} | Leveling agent ${cfg.levelingAgent} g/L\nProfile: peak ${cfg.peakTemp}°C, hold ${cfg.holdTime} min, heat rate ${cfg.heatRate}°C/min, cool rate ${cfg.coolRate}°C/min | Rope ${cfg.ropeSpeed} m/min\nPredicted: exhaustion ${stats.exhaustion}%, levelness ${stats.levelingScore}%, cycle ${stats.totalTime} min\nRisks: unlevelness ${risks.unlevelness}%, oligomer ${risks.oligomer}%, creasing ${risks.creasing}%, tailing ${risks.tailing}%, specks ${risks.specks}%, thermal ${risks.thermal_damage}%\n\nReturn ONLY JSON: {"summary":"...","peakTemp":N,"holdTime":N,"heatRate":N,"coolRate":N,"pH":N,"levelingAgent":N,"liquorRatio":N,"recipeRec":"specific advice","reasoning":[{"param":"...","reason":"..."}],"warnings":["..."],"canApply":true}`;
+  try{const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1300,system:'HT disperse dyeing specialist (jet machines, polyester). Return ONLY valid JSON, no markdown.',messages:[{role:'user',content:prompt}]})});const data=await resp.json();idealRecs=JSON.parse((data.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());}catch(e){idealRecs={summary:'Error: '+e.message,canApply:false,reasoning:[]};}
+  idealLoading=false;renderIdealSetup();
+}
+function applyIdeal(){if(!idealRecs)return;const rec=idealRecs;['peakTemp','holdTime','heatRate','coolRate','pH','levelingAgent','liquorRatio'].forEach(k=>{if(rec[k]!==undefined&&rec[k]!==null){machine[k]=rec[k];const el=document.getElementById(k);if(el){el.value=rec[k];sv(k);}}});mc();simulate();alert('Recommendations applied.');}
+
+// ── SWATCH — dyed shade preview with levelness ──
+function renderSwatch(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`<div class="section-heading">Dyed shade preview</div>
+  <div class="section-sub">Approximate dyed appearance. Shade depth reflects % owf and exhaustion; visible mottling/banding reflects the unlevelness risk. This is an indicative preview, not a colorimetric match.</div>
+  <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+    <label style="font-size:12px;color:var(--text2)">Hue <input type="range" id="sw-hue" min="0" max="360" value="330" style="width:110px;vertical-align:middle;accent-color:var(--magenta)" oninput="drawSwatch()"></label>
+    <span style="font-size:11px;color:var(--text3)">Set the target hue; depth &amp; levelness come from your recipe.</span>
+  </div>
+  <canvas id="sw-canvas" class="main-canvas" width="780" height="300" style="width:100%;height:300px"></canvas>
+  <div id="sw-info" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"></div>`;
+  setTimeout(drawSwatch,30);
+}
+function drawSwatch(){
+  const canvas=document.getElementById('sw-canvas');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=300;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.height='300px';
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const hue=parseFloat(document.getElementById('sw-hue')?.value||330);
+  // depth: shade% & exhaustion -> lightness
+  const depth=Math.min(1,(cfg.shade/6)*(simData.stats.exhaustion/100));
+  const light=72-depth*54;        // darker for deeper shades
+  const sat=45+depth*35;
+  // unlevelness -> variation amplitude
+  const unlevel=simData.risks.unlevelness/100;
+  // Draw fabric with subtle weave texture + level/unlevel mottling
+  const cols=60,rows=24,cW=W/cols,cH=H/rows;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    // side-center-side listing: variation strongest at edges
+    const edge=Math.abs(c-cols/2)/(cols/2);
+    const banding=Math.sin(c*0.4)*unlevel*8;
+    const blotch=(Math.sin(r*0.7+c*0.3)+Math.cos(c*0.5-r*0.4))*unlevel*6;
+    const lVar=light+banding+blotch+edge*unlevel*10;
+    ctx.fillStyle=`hsl(${hue},${sat}%,${Math.max(8,Math.min(92,lVar))}%)`;
+    ctx.fillRect(c*cW,r*cH,cW+0.5,cH+0.5);
+    // weave texture
+    if((r+c)%2===0){ctx.fillStyle='rgba(0,0,0,0.05)';ctx.fillRect(c*cW,r*cH,cW*0.5,cH*0.5);}
+  }
+  // vignette
+  const vig=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.min(W,H)*0.7);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,0.25)');ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+  const info=document.getElementById('sw-info');
+  const levelTxt=unlevel>0.6?'visibly unlevel':unlevel>0.35?'slight mottling':'level';
+  if(info)info.innerHTML=[`${cfg.shade}% owf`,`${simData.stats.exhaustion}% exhausted`,`levelness ${simData.stats.levelingScore}%`,levelTxt].map(t=>`<span style="background:var(--bg3);font-size:11px;padding:5px 10px;border-radius:5px">${t}</span>`).join('');
+}
+
+function renderAI(){
+  const p=document.getElementById('panel');
+  p.innerHTML=`<div class="ai-wrap"><div class="ai-messages" id="ai-msgs">${aiMessages.map(m=>`<div class="ai-msg ${m.role}">${m.content.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`).join('')}</div>
+  <div style="flex-shrink:0"><div class="ai-suggestions">
+    <span class="ai-sug" onclick="triggerAI('My fabric is dyeing unlevel (side-center-side). How do I fix it?')">Fix unlevelness</span>
+    <span class="ai-sug" onclick="triggerAI('How do I prevent oligomer deposition on polyester?')">Prevent oligomer</span>
+    <span class="ai-sug" onclick="triggerAI('What heating profile gives the best levelness for high-energy dyes?')">Heating profile</span>
+    <span class="ai-sug" onclick="triggerAI('How can I shorten cycle time without losing right-first-time?')">Shorten cycle</span>
+  </div>
+  <div class="ai-input-row"><input type="text" id="ai-inp" placeholder="Ask about leveling, oligomer, pH, heating rate, fastness..." onkeydown="if(event.key==='Enter')sendAI()"><button onclick="injectCtx()" class="ai-ctx-btn">&#128203; Send recipe</button><button onclick="sendAI()">&#10148; Send</button></div></div></div>`;
+  scrollAI();
+}
+function scrollAI(){setTimeout(()=>{const m=document.getElementById('ai-msgs');if(m)m.scrollTop=m.scrollHeight;},50);}
+function injectCtx(){if(!simData.cfg)return;const{cfg,risks,stats}=simData;const inp=document.getElementById('ai-inp');if(inp)inp.value=`Recipe:\nSubstrate ${cfg.subInfo.n}, ${cfg.dyeInfo.n} disperse, ${cfg.shade}% owf\nLiquor 1:${cfg.liquorRatio}, pH ${cfg.pH}, leveling ${cfg.levelingAgent}g/L\nProfile: peak ${cfg.peakTemp}°C, hold ${cfg.holdTime}min, heat ${cfg.heatRate}°C/min, cool ${cfg.coolRate}°C/min, rope ${cfg.ropeSpeed}m/min\nExhaustion ${stats.exhaustion}%, levelness ${stats.levelingScore}%\nRisks: unlevelness ${risks.unlevelness}%, oligomer ${risks.oligomer}%, creasing ${risks.creasing}%, tailing ${risks.tailing}%, specks ${risks.specks}%\n\nPlease analyze.`;}
+function triggerAI(msg){const inp=document.getElementById('ai-inp');if(inp)inp.value=msg;sendAI();}
+async function sendAI(){
+  const inp=document.getElementById('ai-inp');if(!inp)return;const msg=inp.value.trim();if(!msg||aiLoading)return;const apiKey=document.getElementById('api-key').value.trim();if(!apiKey){alert('Enter your Anthropic API key in the top bar.');return;}
+  inp.value='';aiMessages.push({role:'user',content:msg});aiLoading=true;renderAI();const cfg=simData.cfg;
+  const ctxStr=cfg?`\n\nCurrent recipe: ${cfg.subInfo.n}, ${cfg.dyeInfo.n}, ${cfg.shade}% owf, 1:${cfg.liquorRatio}, pH ${cfg.pH}, peak ${cfg.peakTemp}°C, heat rate ${cfg.heatRate}°C/min, leveling ${cfg.levelingAgent}g/L.`:'';
+  const msgEl=document.createElement('div');msgEl.className='ai-msg assistant loading';msgEl.textContent='Analyzing…';document.getElementById('ai-msgs').appendChild(msgEl);scrollAI();
+  try{const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1100,system:`You are an HT disperse dyeing specialist for jet machines dyeing polyester. Expert in temperature profiles and strike-zone control, disperse dye energy classes, liquor ratio, pH and dispersing/leveling chemistry, reduction clearing, and defects (unlevelness, oligomer, creasing, tailing, specks, thermal damage). Give precise, technical, actionable answers with specific values (°C, °C/min, g/L, pH).${ctxStr}`,messages:aiMessages})});const data=await resp.json();aiMessages.push({role:'assistant',content:data.content?.[0]?.text||'Unable to get response.'});}catch(e){aiMessages.push({role:'assistant',content:'Error: '+e.message});}
+  aiLoading=false;renderAI();
+}
+
+function renderExport(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty-state"><p>Run a simulation first.</p></div>';return;}
+  const{cfg,risks,stats}=simData;const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const maxR=Math.max(...Object.values(risks));const status=maxR>60?'CRITICAL':maxR>35?'REVIEW REQUIRED':'APPROVED';const sc=maxR>60?'#c0392b':maxR>35?'#d68910':'#1e8449';
+  const dispersant=(0.5+cfg.shade*0.15).toFixed(2),aceticAcid=(0.3+(5-cfg.pH)*0.25).toFixed(2);
+  p.innerHTML=`<div class="export-actions"><div class="section-heading" style="margin-bottom:0">PDF report preview</div><button class="tb-btn success" onclick="printReport()">&#128438; Print / Save as PDF</button><button class="tb-btn" onclick="copyReport()">&#128203; Copy text</button></div>
+  <div class="export-preview" id="pdf-preview">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:14px;margin-bottom:18px"><div><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#888;margin-bottom:4px">Jet Dyeing R&D — HT Disperse Recipe Report</div><h1>${cfg.dyeInfo.n.split(' ')[0]} shade · ${cfg.shade}% owf · ${cfg.peakTemp}°C</h1><div style="font-size:11px;color:#666;margin-top:3px">${date}</div></div><div style="text-align:right"><div style="font-size:10px;color:#888;margin-bottom:4px">Status</div><div style="background:${sc}22;color:${sc};font-size:12px;font-weight:bold;padding:6px 14px;border-radius:5px;border:1px solid ${sc}44">${status}</div></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div><h2>Substrate &amp; dye</h2><table>${[['Substrate',cfg.subInfo.n],['Dye class',cfg.dyeInfo.n],['Shade',cfg.shade+' % owf'],['Liquor ratio','1:'+cfg.liquorRatio],['pH',cfg.pH]].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}</table>
+      <h2>Temperature profile</h2><table>${[['Peak temp',cfg.peakTemp+' °C'],['Hold time',cfg.holdTime+' min'],['Heating rate',cfg.heatRate+' °C/min'],['Cooling rate',cfg.coolRate+' °C/min'],['Cycle time',stats.totalTime+' min']].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}</table></div>
+      <div><h2>Recipe (per bath)</h2><table>${[['Disperse dye',cfg.shade+' % owf'],['Dispersing agent',dispersant+' g/L'],['Leveling agent',cfg.levelingAgent+' g/L'],['Acetic acid',aceticAcid+' g/L'],['Sequestrant','0.30 g/L']].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}</table>
+      <h2>Predicted outcome</h2><table>${[['Exhaustion',stats.exhaustion+'%'],['Levelness',stats.levelingScore+'%'],['Water /100kg',stats.waterL+' L'],['Energy index',stats.energyIdx],['Est. CO₂',stats.co2+' kg']].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}</table></div>
+    </div>
+    <h2 style="margin-top:18px">Defect risk assessment</h2>
+    ${Object.entries(risks).map(([k,v])=>{const c=v>60?'#c0392b':v>35?'#d68910':'#1e8449';const l=v>60?'HIGH':v>35?'MEDIUM':'LOW';return`<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px"><span style="font-size:11px;color:#444;width:175px;flex-shrink:0">${RLBLS[k]}</span><div style="flex:1;height:7px;background:#eee;border-radius:4px;overflow:hidden"><div style="width:${v}%;height:100%;background:${c}"></div></div><span style="font-size:10px;font-weight:bold;color:${c};width:60px;text-align:right">${l} — ${v}%</span></div>`;}).join('')}
+    <div style="margin-top:18px;padding:12px 14px;background:#f8f8f6;border-left:3px solid #aaa;font-size:11px;color:#555;line-height:1.7"><strong style="color:#333">Notes:</strong> Simulated process parameters. Confirm dye supplier's recommended class, energy and compatibility before bulk. Validate shade against a physical standard and run a lab dyeing before scale-up. Reduction clearing is required for medium/dark shades.</div>
+  </div>`;
+}
+function printReport(){const el=document.getElementById('pdf-preview');if(!el)return;const w=window.open('','_blank');w.document.write(`<!DOCTYPE html><html><head><title>Dyeing Report</title><style>body{font-family:Georgia,serif;margin:32px;color:#111}h1{font-size:22px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #ddd;padding-bottom:4px;margin:16px 0 8px}table{width:100%;border-collapse:collapse;font-size:11px}td{padding:3px 0}td:last-child{text-align:right;font-weight:bold}@media print{body{margin:0}@page{margin:20mm}}</style></head><body>${el.outerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
+function copyReport(){if(!simData.cfg)return;const{cfg,risks,stats}=simData;const text=`JET DYEING R&D REPORT (HT DISPERSE)\n${new Date().toLocaleDateString()}\n\nSUBSTRATE: ${cfg.subInfo.n}\nDYE: ${cfg.dyeInfo.n}, ${cfg.shade}% owf\nLIQUOR: 1:${cfg.liquorRatio} | pH ${cfg.pH} | leveling ${cfg.levelingAgent}g/L\nPROFILE: peak ${cfg.peakTemp}°C, hold ${cfg.holdTime}min, heat ${cfg.heatRate}°C/min, cool ${cfg.coolRate}°C/min\n\nOUTCOME: exhaustion ${stats.exhaustion}% | levelness ${stats.levelingScore}% | cycle ${stats.totalTime}min | water ${stats.waterL}L/100kg\n\nRISKS:\n${Object.entries(risks).map(([k,v])=>`  ${RLBLS[k]}: ${v}% (${v>60?'HIGH':v>35?'MED':'LOW'})`).join('\n')}`;navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Copy failed — use Print.'));}
+
+// ── INIT ──
+onSubstrateChange();
+applyPreset('navy_pet');
+
+</script>
+</body>
+</html>
